@@ -154,7 +154,7 @@ namespace BossAntiSoftlock
             List<CharacterBody> ret = new List<CharacterBody>();
             foreach (CharacterBody body in SpawnPositions.Keys)
             {
-                if (body?.gameObject == null || !body.isActiveAndEnabled)
+                if (!body || !body.isActiveAndEnabled)
                 {
                     continue;
                 }
