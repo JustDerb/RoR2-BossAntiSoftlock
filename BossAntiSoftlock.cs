@@ -35,7 +35,7 @@ namespace BossAntiSoftlock
             GlobalEventManager.onCharacterDeathGlobal += RemoveMonster;
             TeleporterInteraction.onTeleporterBeginChargingGlobal += SendModHint;
             On.RoR2.UI.PauseScreenController.Awake += AddResetBossesButton;
-            On.RoR2.Console.RunCmd += HandleCommand;
+            On.RoR2.Chat.CCSay += HandleCommand;
         }
 
         public void Destroy()
@@ -47,7 +47,7 @@ namespace BossAntiSoftlock
             GlobalEventManager.onCharacterDeathGlobal -= RemoveMonster;
             TeleporterInteraction.onTeleporterBeginChargingGlobal -= SendModHint;
             On.RoR2.UI.PauseScreenController.Awake -= AddResetBossesButton;
-            On.RoR2.Console.RunCmd -= HandleCommand;
+            On.RoR2.Chat.CCSay -= HandleCommand;
 
             SpawnPositions.Clear();
         }
@@ -94,21 +94,11 @@ namespace BossAntiSoftlock
             Instance.ResetCharactersPositions(GetBosses());
         }
 
-        private void HandleCommand(On.RoR2.Console.orig_RunCmd orig, RoR2.Console self, RoR2.Console.CmdSender sender, string concommandName, List<string> userArgs)
+        private void HandleCommand(On.RoR2.Chat.orig_CCSay orig, ConCommandArgs args)
         {
-            orig(self, sender, concommandName, userArgs);
+            orig(args);
 
-            if (!concommandName.Equals("say", StringComparison.InvariantCultureIgnoreCase))
-            {
-                return;
-            }
-
-            if (userArgs.Count == 0)
-            {
-                return;
-            }
-
-            string command = userArgs[0];
+            string command = args[0];
             switch(command.ToLower())
             {
                 case "/bossreset":
