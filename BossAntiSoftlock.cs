@@ -190,8 +190,13 @@ namespace BossAntiSoftlock
                     SpawnPositions.Remove(body); // caught inactive body
                     continue;
                 }
-                Debug.Log($"{GUID} - Teleporting {body} to {SpawnPositions[body]}");
-                TeleportHelper.TeleportBody(body, SpawnPositions[body], false);
+                // The void team can include bodies we never tracked, or that were cleared on stage start
+                if (!SpawnPositions.TryGetValue(body, out Vector3 spawnPosition))
+                {
+                    continue;
+                }
+                Debug.Log($"{GUID} - Teleporting {body} to {spawnPosition}");
+                TeleportHelper.TeleportBody(body, spawnPosition, false);
 
                 GameObject bodyObject = body.gameObject;
                 if (bodyObject)
@@ -205,7 +210,7 @@ namespace BossAntiSoftlock
                     GameObject teleportEffectPrefab = Run.instance.GetTeleportEffectPrefab(bodyObject.gameObject);
                     if (teleportEffectPrefab)
                     {
-                        EffectManager.SimpleEffect(teleportEffectPrefab, SpawnPositions[body], Quaternion.identity, true);
+                        EffectManager.SimpleEffect(teleportEffectPrefab, spawnPosition, Quaternion.identity, true);
                     }
                 }
             }
