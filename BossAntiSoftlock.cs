@@ -4,7 +4,6 @@ using RoR2;
 using RoR2.UI;
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -67,10 +66,16 @@ namespace BossAntiSoftlock
             resetMonstersButton.name = "GenericMenuButton (Reset Bosses)";
             resetMonstersButton.SetSiblingIndex(firstButton.GetSiblingIndex() + 1);
 
-            TextMeshProUGUI resetMonstersButtonText = resetMonstersButton.GetComponentInChildren<HGTextMeshProUGUI>();
-            resetMonstersButtonText.SetText(Language.GetStringFormatted("BAS_MENU_RESET_BOSSES"));
+            // Replace the copied token, otherwise the original text comes back whenever the menu is re-enabled
+            LanguageTextMeshController resetMonstersButtonLabel = resetMonstersButton.GetComponentInChildren<LanguageTextMeshController>(true);
+            if (resetMonstersButtonLabel)
+            {
+                resetMonstersButtonLabel.token = "BAS_MENU_RESET_BOSSES";
+            }
 
             HGButton resetMonstersHGButton = resetMonstersButton.GetComponent<HGButton>();
+            // Leave the default gamepad selection to the original button
+            resetMonstersHGButton.defaultFallbackButton = false;
             resetMonstersHGButton.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
             resetMonstersHGButton.onClick.AddListener(ResetAllBosses);
         }
