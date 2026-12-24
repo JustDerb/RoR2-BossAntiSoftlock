@@ -4,7 +4,6 @@ using RoR2;
 using RoR2.UI;
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -35,7 +34,7 @@ namespace BossAntiSoftlock
             GlobalEventManager.onCharacterDeathGlobal += RemoveMonster;
             TeleporterInteraction.onTeleporterBeginChargingGlobal += SendModHint;
             On.RoR2.UI.PauseScreenController.Awake += AddResetBossesButton;
-            On.RoR2.Console.RunCmd += HandleCommand;
+            On.RoR2.Chat.CCSay += HandleCommand;
         }
 
         public void Destroy()
@@ -47,7 +46,7 @@ namespace BossAntiSoftlock
             GlobalEventManager.onCharacterDeathGlobal -= RemoveMonster;
             TeleporterInteraction.onTeleporterBeginChargingGlobal -= SendModHint;
             On.RoR2.UI.PauseScreenController.Awake -= AddResetBossesButton;
-            On.RoR2.Console.RunCmd -= HandleCommand;
+            On.RoR2.Chat.CCSay -= HandleCommand;
 
             SpawnPositions.Clear();
         }
@@ -67,10 +66,16 @@ namespace BossAntiSoftlock
             resetMonstersButton.name = "GenericMenuButton (Reset Bosses)";
             resetMonstersButton.SetSiblingIndex(firstButton.GetSiblingIndex() + 1);
 
-            TextMeshProUGUI resetMonstersButtonText = resetMonstersButton.GetComponentInChildren<HGTextMeshProUGUI>();
-            resetMonstersButtonText.SetText(Language.GetStringFormatted("BAS_MENU_RESET_BOSSES"));
+            // Replace the copied token, otherwise the original text comes back whenever the menu is re-enabled
+            LanguageTextMeshController resetMonstersButtonLabel = resetMonstersButton.GetComponentInChildren<LanguageTextMeshController>(true);
+            if (resetMonstersButtonLabel)
+            {
+                resetMonstersButtonLabel.token = "BAS_MENU_RESET_BOSSES";
+            }
 
             HGButton resetMonstersHGButton = resetMonstersButton.GetComponent<HGButton>();
+            // Leave the default gamepad selection to the original button
+            resetMonstersHGButton.defaultFallbackButton = false;
             resetMonstersHGButton.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
             resetMonstersHGButton.onClick.AddListener(ResetAllBosses);
         }
@@ -94,21 +99,11 @@ namespace BossAntiSoftlock
             Instance.ResetCharactersPositions(GetBosses());
         }
 
-        private void HandleCommand(On.RoR2.Console.orig_RunCmd orig, RoR2.Console self, RoR2.Console.CmdSender sender, string concommandName, List<string> userArgs)
+        private void HandleCommand(On.RoR2.Chat.orig_CCSay orig, ConCommandArgs args)
         {
-            orig(self, sender, concommandName, userArgs);
+            orig(args);
 
-            if (!concommandName.Equals("say", StringComparison.InvariantCultureIgnoreCase))
-            {
-                return;
-            }
-
-            if (userArgs.Count == 0)
-            {
-                return;
-            }
-
-            string command = userArgs[0];
+            string command = args[0];
             switch(command.ToLower())
             {
                 case "/bossreset":
@@ -164,7 +159,7 @@ namespace BossAntiSoftlock
             List<CharacterBody> ret = new List<CharacterBody>();
             foreach (CharacterBody body in SpawnPositions.Keys)
             {
-                if (body?.gameObject == null || !body.isActiveAndEnabled)
+                if (!body || !body.isActiveAndEnabled)
                 {
                     continue;
                 }
@@ -200,8 +195,13 @@ namespace BossAntiSoftlock
                     SpawnPositions.Remove(body); // caught inactive body
                     continue;
                 }
-                Debug.Log($"{GUID} - Teleporting {body} to {SpawnPositions[body]}");
-                TeleportHelper.TeleportBody(body, SpawnPositions[body], false);
+                // The void team can include bodies we never tracked, or that were cleared on stage start
+                if (!SpawnPositions.TryGetValue(body, out Vector3 spawnPosition))
+                {
+                    continue;
+                }
+                Debug.Log($"{GUID} - Teleporting {body} to {spawnPosition}");
+                TeleportHelper.TeleportBody(body, spawnPosition, false);
 
                 GameObject bodyObject = body.gameObject;
                 if (bodyObject)
@@ -215,7 +215,7 @@ namespace BossAntiSoftlock
                     GameObject teleportEffectPrefab = Run.instance.GetTeleportEffectPrefab(bodyObject.gameObject);
                     if (teleportEffectPrefab)
                     {
-                        EffectManager.SimpleEffect(teleportEffectPrefab, SpawnPositions[body], Quaternion.identity, true);
+                        EffectManager.SimpleEffect(teleportEffectPrefab, spawnPosition, Quaternion.identity, true);
                     }
                 }
             }
